@@ -59,6 +59,10 @@ func main() {
 func runMain(args []string) (code int) {
 	opts, err := parseArgs(args)
 	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprintln(os.Stdout, usage())
+			return 0
+		}
 		fmt.Fprintln(os.Stderr, "redfirst:", err)
 		fmt.Fprintln(os.Stderr, usage())
 		return 2
