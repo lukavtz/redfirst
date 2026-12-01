@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-var version = "0.1.0"
+var version = "0.1.3"
 
 // Common test-file conventions across languages. Users override with --tests.
 const defaultTestPattern = `(^|/)(tests?|__tests__|specs?)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[^/]+$`
@@ -41,6 +41,7 @@ type options struct {
 type result struct {
 	Version    string `json:"version"`
 	Base       string `json:"base"`
+	BaseCommit string `json:"baseCommit"`
 	Head       string `json:"head"`
 	Changed    int    `json:"changed"`
 	Tests      int    `json:"tests"`
@@ -92,13 +93,23 @@ func runMain(args []string) (code int) {
 	if _, err := gitText(repo, "rev-parse", "--verify", base+"^{commit}"); err != nil {
 		return fail(opts, "base ref does not exist: "+base, err)
 	}
+	mergeBase, err := gitText(repo, "merge-base", base, "HEAD")
+	if err != nil {
+		return fail(opts, "cannot find a merge base with "+base, err)
+	}
+	mergeBase = strings.TrimSpace(mergeBase)
+	mergeBaseShort, err := gitText(repo, "rev-parse", "--short", mergeBase)
+	if err != nil {
+		return fail(opts, "cannot shorten the merge base", err)
+	}
+	mergeBaseShort = strings.TrimSpace(mergeBaseShort)
 	head, err := gitText(repo, "rev-parse", "--short", "HEAD")
 	if err != nil {
 		return fail(opts, "cannot resolve HEAD", err)
 	}
 	head = strings.TrimSpace(head)
 
-	changed, err := changedPaths(repo, base)
+	changed, err := changedPaths(repo, mergeBase)
 	if err != nil {
 		return fail(opts, "cannot diff against "+base, err)
 	}
@@ -120,11 +131,12 @@ func runMain(args []string) (code int) {
 	source, tests := splitChanged(changed, testRE)
 
 	baseResult := result{
-		Base:    base,
-		Head:    head,
-		Changed: len(changed),
-		Tests:   tests,
-		Source:  len(source),
+		Base:       base,
+		BaseCommit: mergeBaseShort,
+		Head:       head,
+		Changed:    len(changed),
+		Tests:      tests,
+		Source:     len(source),
 	}
 	if len(source) == 0 {
 		baseResult.Verdict = "skipped"
@@ -135,7 +147,7 @@ func runMain(args []string) (code int) {
 	if err != nil {
 		return fail(opts, "cannot snapshot source files", err)
 	}
-	if err := applyBase(repo, base, source); err != nil {
+	if err := applyBase(repo, mergeBase, source); err != nil {
 		_ = restore(repo, states)
 		return fail(opts, "cannot revert source files to "+base, err)
 	}
@@ -156,9 +168,10 @@ func runMain(args []string) (code int) {
 	}()
 
 	say(opts, "redfirst %s", version)
-	say(opts, "base: %s (%s)", base, head)
+	say(opts, "base: %s (%s)", base, mergeBaseShort)
+	say(opts, "head: %s", head)
 	say(opts, "changed: %d files (%d tests, %d source)", len(changed), tests, len(source))
-	say(opts, "reverting %d source files to %s", len(source), base)
+	say(opts, "reverting %d source files to %s", len(source), mergeBaseShort)
 	say(opts, "run: %s", strings.Join(opts.command, " "))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -186,7 +199,7 @@ func runMain(args []string) (code int) {
 
 	if exit == 0 {
 		baseResult.Verdict = "vacuous"
-		emit(opts, baseResult, "VACUOUS: tests pass with sources reverted to "+base+"\n"+
+		emit(opts, baseResult, "VACUOUS: tests pass with sources reverted to "+base+" ("+mergeBaseShort+")\n"+
 			"the change is not detected; the tests prove nothing about this diff")
 		return 1
 	}

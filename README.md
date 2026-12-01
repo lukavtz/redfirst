@@ -8,15 +8,16 @@ your CI goes red.
 
 ```console
 $ redfirst --base origin/main -- go test ./...
-redfirst 0.1.0
-base: main (c72231e)
+redfirst 0.1.3
+base: main (a0157b2)
+head: 802d259
 changed: 2 files (1 tests, 1 source)
-reverting 1 source files to main
+reverting 1 source files to a0157b2
 run: go test ./...
 --- FAIL: TestAnswer (0.00s)
     answer_test.go:7: Answer() = 0, want 42
 FAIL
-FAIL	demo	0.255s
+FAIL	demo	0.276s
 FAIL
 DETECTED: tests fail without the source change (exit 1)
 ```
@@ -83,6 +84,9 @@ flowchart LR
   D --> H["restore snapshot"]
   E --> H
 ```
+
+The diff and the revert both use the merge base of `--base` and `HEAD`, so a base
+branch that advanced after the branch point does not change the "before" state.
 
 The worktree is modified in place, so dependencies stay installed and the suite runs
 exactly as it does in CI. A dirty worktree is refused; the snapshot is restored on

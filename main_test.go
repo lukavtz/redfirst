@@ -61,6 +61,14 @@ func TestAdd(t *testing.T) {
 	git(t, repo, "add", ".")
 	git(t, repo, "commit", "-qm", "fix add and cover it")
 
+	// main advances after the branch: the revert must use the fork point, not
+	// the newer base tip, or the "before" state is wrong.
+	git(t, repo, "checkout", "-q", "main")
+	write(t, repo, "calc.go", "package fixture\n\nfunc Add(a, b int) int { return a + b }\n")
+	git(t, repo, "add", ".")
+	git(t, repo, "commit", "-qm", "fix add on main too")
+	git(t, repo, "checkout", "-q", "work")
+
 	out, code := redfirst(t, bin, repo)
 	if code != 0 {
 		t.Fatalf("detected case: exit %d, want 0\n%s", code, out)
