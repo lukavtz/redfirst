@@ -115,7 +115,7 @@ func newFixture(t *testing.T) string {
 	git(t, dir, "init", "-q", "-b", "main")
 	git(t, dir, "config", "user.name", "redfirst test")
 	git(t, dir, "config", "user.email", "test@example.com")
-	write(t, dir, "go.mod", "module fixture\n\ngo 1.24\n")
+	write(t, dir, "go.mod", "module fixture\n\ngo 1.27\n")
 	write(t, dir, "calc.go", "package fixture\n\nfunc Add(a, b int) int { return a - b }\n")
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-qm", "buggy add")

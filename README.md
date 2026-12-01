@@ -50,7 +50,7 @@ use `redfirst` to stop changes whose tests cannot fail at all.
 go install github.com/lukavtz/redfirst@latest
 ```
 
-Requires Go 1.24+ at build time. The produced binary only needs `git`.
+Requires Go 1.27.4+ at build time. The produced binary only needs `git`.
 
 ## Use
 
